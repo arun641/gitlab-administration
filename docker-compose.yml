@@ -1,0 +1,29 @@
+# Self-hosted GitLab CE.
+# Set GITLAB_HOME (e.g. /srv/gitlab) before `docker compose up -d`.
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:17.5.1-ce.0
+    container_name: gitlab
+    restart: always
+    hostname: gitlab.example.com
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'https://gitlab.example.com'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2222
+        # keep background jobs + monitoring sane on small hosts
+        prometheus_monitoring['enable'] = false
+        sidekiq['max_concurrency'] = 10
+    ports:
+      - "80:80"
+      - "443:443"
+      - "2222:22"
+    volumes:
+      - "${GITLAB_HOME:-/srv/gitlab}/config:/etc/gitlab"
+      - "${GITLAB_HOME:-/srv/gitlab}/logs:/var/log/gitlab"
+      - "${GITLAB_HOME:-/srv/gitlab}/data:/var/opt/gitlab"
+    shm_size: "256m"
+    healthcheck:
+      test: ["CMD", "/opt/gitlab/bin/gitlab-healthcheck", "--fail"]
+      interval: 60s
+      timeout: 30s
+      retries: 5
