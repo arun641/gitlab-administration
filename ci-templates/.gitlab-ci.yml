@@ -1,0 +1,42 @@
+# Sample pipeline: lint -> build -> test -> deploy.
+# Copy into a project root and adjust image/commands to your stack.
+stages: [lint, build, test, deploy]
+
+default:
+  tags: [docker]
+
+variables:
+  GIT_DEPTH: "10"
+
+lint:
+  stage: lint
+  image: koalaman/shellcheck-alpine:stable
+  script:
+    - shellcheck $(find . -name '*.sh') || true
+
+build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+test:
+  stage: test
+  image: alpine:3.20
+  script:
+    - echo "run unit/integration tests here"
+    - test -f README.md
+
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  environment:
+    name: production
+  script:
+    - echo "deploying $CI_COMMIT_SHORT_SHA ..."
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
